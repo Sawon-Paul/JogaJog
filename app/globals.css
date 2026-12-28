@@ -1,26 +1,35 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  --background: #f9fafb;
-  --foreground: #111827;
-  --sidebar: #312e81;
-  --sidebar-text: #ffffff;
-  --card: #ffffff;
-  --border: #e5e7eb;
+/* Look: rickshaw art. Marigold, hot pink and peacock teal, with a scalloped hood trim. */
+@theme inline {
+  --font-sans: var(--font-body), system-ui, sans-serif; --font-display: var(--font-head), var(--font-body), sans-serif;
+  --color-marigold: #ffc21c; --color-pink: #c9145c; --color-ink: #21123d;
+  --color-page: var(--page); --color-panel: var(--panel); --color-text: var(--text); --color-soft: var(--soft); --color-edge: var(--edge); --color-teal: var(--teal); --color-hover: var(--hover); --color-bubble: var(--bubble); --color-danger: var(--danger);
 }
+:root { --page: #efeaf7; --panel: #ffffff; --text: #21123d; --soft: #64587c; --edge: #d9d0e8; --teal: #00695f; --hover: #f3eefb; --bubble: #ece5f7; --danger: #b3123c; color-scheme: light; }
+.dark { --page: #120a22; --panel: #1d1233; --text: #f3eefb; --soft: #b3a6cd; --edge: #3a2a59; --teal: #58d3c2; --hover: #281a45; --bubble: #30204f; --danger: #ff8fab; color-scheme: dark; }
+body { background: var(--page); color: var(--text); }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+button:not(:disabled), select { cursor: pointer; }
 
-.dark {
-  --background: #0f172a;
-  --foreground: #f3f4f6;
-  --sidebar: #000000;
-  --sidebar-text: #e5e7eb;
-  --card: #1e293b;
-  --border: #374151;
+@layer components {
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .45rem 1.15rem; border-radius: 10px; font-weight: 600; background: var(--color-pink); color: #fff; }
+  .btn:hover { background: #a80d4a; }
+  .btn:disabled { opacity: .55; }
+  .btn-plain { background: transparent; color: var(--text); border: 1.5px solid var(--soft); }
+  .btn-plain:hover { background: var(--hover); }
+  .icon-btn { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; flex: none; border-radius: 10px; }
+  .icon-btn:hover { background: var(--hover); }
+  .field { width: 100%; min-height: 2.75rem; padding: .55rem .85rem; border: 1.5px solid #8f82a8; border-radius: 10px; background: var(--panel); color: var(--text); }
+  .field::placeholder { color: var(--soft); }
+  .panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; }
+  .label { display: block; margin-bottom: .3rem; font-weight: 600; }
 }
-
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-}
+/* The scalloped trim that hangs from a rickshaw hood */
+.trim { height: 14px; background: radial-gradient(circle at 14px 0, var(--trim, #c9145c) 13px, transparent 13.500px) repeat-x; background-size: 28px 14px; }
+.typing i { display: inline-block; width: 6px; height: 6px; margin-right: 3px; border-radius: 9px; background: currentColor; animation: hop 1s infinite alternate; }
+.typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+@keyframes hop { to { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

@@ -1,0 +1,41 @@
+import { check } from '../demo/check.mjs'
+const seen = (l) => l.first().waitFor().then(() => true, () => false)
+const login = async (p, who, password = 'demo1234') => { await p.goto('/login'); await p.getByLabel('Email').fill(`${who}@example.com`); await p.getByLabel('Password', { exact: true }).fill(password); await p.getByRole('button', { name: 'Log in' }).click() }
+
+check(async ({ open, look, ok }) => { await Promise.all([chatting(), accounts()])
+  async function chatting() {
+    const a = await open(false), b = await open(true)
+    await a.goto('/dashboard'); ok('signed-out visitor goes to login', a.url().endsWith('/login'))
+    await login(a, 'nadia', 'wrong-one'); ok('login errors are shown', await seen(a.getByText("don't match"))); await look(a, 'login')
+    const rows = []; a.on('response', async (r) => { if (r.url().includes('/rest/v1/profiles') && r.request().method() === 'GET') rows.push(await r.text().catch(() => '')) })
+    await Promise.all([login(a, 'nadia'), login(b, 'rafiq')])
+    await a.getByRole('button', { name: /রফিক/ }).waitFor(); ok('unread count shows', await a.getByRole('button', { name: /রফিক.*1 unread/s }).isVisible()); await look(b, 'phone-chats', false)
+    await a.getByRole('button', { name: /রফিক/ }).click(); await a.getByText('check my graph').last().waitFor(); await look(a, 'chat', false)
+    ok('opening a chat marks it read', await seen(a.locator('button[aria-current]').filter({ hasNotText: 'unread' }))); ok('links are clickable', await a.getByRole('link', { name: /lab-report/ }).isVisible())
+    await b.getByRole('button', { name: /Nadia/ }).click(); ok('friend shows as online', await seen(b.getByText('Online', { exact: true }).last()))
+    await a.getByLabel(/^Message /).pressSequentially('Looks good'); ok('typing shows live', await seen(b.getByText('typing…').last())); await a.keyboard.press('Enter')
+    ok('message arrives live', await seen(b.getByRole('log').getByText('Looks good'))); ok('no duplicate bubble', (await a.getByRole('log').getByText('Looks good').count()) === 1)
+    ok('read receipt comes back', await a.getByRole('log').locator('div', { hasText: 'Looks good' }).last().getByLabel('Read').waitFor().then(() => true, () => false)); await look(b, 'phone-chat', false)
+    await a.getByRole('button', { name: /Tania/ }).click(); await a.getByText('See you on Friday').last().waitFor(); await b.getByLabel(/^Message /).fill('Sending it now'); await b.getByRole('button', { name: 'Send' }).click()
+    ok('new message elsewhere raises the count', await seen(a.getByRole('button', { name: /রফিক.*Sending it now.*1 unread/s })))
+    const n = await a.getByRole('log').getByText('Older message').count(); await a.getByRole('button', { name: 'Show older messages' }).click(); await a.waitForFunction((n) => [...document.querySelectorAll('[role=log] span')].filter((x) => /^Older message/.test(x.textContent)).length > n, n); ok('older messages load', await a.getByText('Older message 1', { exact: true }).count() === 1)
+    await a.getByRole('navigation').getByRole('link', { name: /People/ }).click(); await a.getByRole('button', { name: 'Accept Mitu Das' }).click(); ok('accepts a request', await seen(a.getByText('You and Mitu Das are now friends')))
+    await a.getByRole('searchbox').fill('Sabbir'); await a.getByRole('button', { name: 'Find' }).click(); await a.getByRole('button', { name: 'Add friend' }).click(); ok('sends a request', await seen(a.getByRole('button', { name: 'Cancel request' }))); await look(a, 'people')
+    await a.getByRole('searchbox').fill('example.com'); await a.getByRole('button', { name: 'Find' }).click(); ok("part of an email doesn't list people", await seen(a.getByText('Nobody found')))
+    ok("other people's phone and email never reach the browser", rows.length > 0 && !rows.some((t) => /phone|@example/.test(t)), rows.find((t) => /phone|@example/.test(t))?.slice(0, 200))
+    await a.goto('/dashboard/profile'); await a.locator('input[type=file]').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }); ok('picture uploads', await seen(a.getByText('Picture updated')))
+    await a.getByLabel('Name', { exact: true }).fill('Nadia R.'); await a.getByRole('button', { name: 'Save details' }).click(); ok('details save', await seen(a.getByText('Details saved')))
+    await a.getByLabel('Dark').check(); await look(a, 'account-dark'); await a.goto('/dashboard/chat?with=22222222-0000-4000-8000-000000000000'); await a.getByRole('log').getByText('Sending it now').waitFor(); await look(a, 'chat-dark', false)
+    await b.goto('/dashboard'); await b.getByText('Nadia R.').waitFor(); await look(b, 'phone-people'); await b.goto('/dashboard/profile'); await look(b, 'phone-account'); await b.getByRole('button', { name: 'Log out' }).click(); await b.waitForURL(/login/); ok('logs out', true)
+  }
+  async function accounts() {
+    const p = await open(false); await p.goto('/'); await look(p, 'home'); const m = await open(true); await m.goto('/'); await look(m, 'phone-home')
+    await p.goto('/signup'); await look(p, 'signup'); await p.getByLabel('Name').fill('Test Person'); await p.getByLabel('Email').fill('new+one@example.com'); await p.getByLabel('Phone').fill('0170'); await p.getByLabel('Birth date').fill('2001-02-03'); await p.getByLabel(/^Password/).fill('longenough1'); await p.getByRole('button', { name: 'Create account' }).click()
+    await p.getByText('new+one@example.com').waitFor(); ok('sign-up keeps the exact email', true); await p.getByLabel(/Code/).fill('999999'); await p.getByRole('button', { name: 'Confirm email' }).click(); ok('wrong code is explained', await seen(p.getByText('wrong or has expired')))
+    await p.getByLabel(/Code/).fill('123456'); await p.getByRole('button', { name: 'Confirm email' }).click(); ok('new account opens', await seen(p.getByRole('heading', { name: 'People' })))
+    await p.goto('/dashboard/profile'); await p.getByText('Delete account').click(); await p.getByLabel(/Type DELETE/).fill('delete'); await p.getByRole('button', { name: 'Delete my account' }).click(); ok('deleting needs the exact word', await seen(p.getByText('capital letters')))
+    await p.getByLabel(/Type DELETE/).fill('DELETE'); await p.getByRole('button', { name: 'Delete my account' }).click(); ok('deletes the account', await seen(p.getByRole('link', { name: 'Create an account' })), `${p.url()} ${(await p.locator('body').innerText()).slice(0, 300)}`)
+    await p.goto('/forgot-password'); await p.getByLabel('Email').fill('arif@example.com'); await p.getByRole('button', { name: 'Email me a code' }).click(); await p.getByLabel(/Code/).fill('123456'); await p.getByLabel(/New password/).fill('brandnew99'); await p.getByRole('button', { name: 'Save new password' }).click(); ok('forgotten password can be reset', await seen(p.getByText('Password changed')))
+    await p.context().clearCookies(); await login(p, 'arif', 'brandnew99'); ok('new password works', await seen(p.getByRole('heading', { name: 'Chats' })))
+  }
+}, { port: '3101' })

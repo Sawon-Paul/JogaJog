@@ -37,7 +37,11 @@ SUPABASE_SERVICE_ROLE_KEY=
 
 The service role key is used on the server to delete accounts. It has full database access, so never share it or give it a `NEXT_PUBLIC_` name.
 
-For a new, empty Supabase project, run `supabase/schema.sql` in its SQL editor. In the email templates, include `{{ .Token }}` so people receive a code. Then:
+For a new, empty Supabase project, run `supabase/schema.sql` in its SQL editor. In the email templates, include `{{ .Token }}` so people receive a code.
+
+If your project already has JogaJog data, put this version online and then run `supabase/updates/20261229_hide_emails.sql`. It stops people from reading each other's email addresses.
+
+Then:
 
 ```
 npm run dev

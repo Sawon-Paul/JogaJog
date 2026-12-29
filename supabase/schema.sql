@@ -58,6 +58,17 @@ create policy "Message your friends" on public.messages for insert to authentica
       and ((f.user_id_1 = sender_id and f.user_id_2 = receiver_id) or (f.user_id_2 = sender_id and f.user_id_1 = receiver_id))));
 create policy "Mark received messages as read" on public.messages for update to authenticated using (receiver_id = (select auth.uid())) with check (receiver_id = (select auth.uid()));
 
+-- Other people's email addresses can't be read. Finding a friend by their full address still works.
+revoke select on public.profiles from anon, authenticated;
+grant select (id, full_name, avatar_url, created_at) on public.profiles to authenticated;
+create or replace function public.find_by_email(address text) returns table (id uuid, full_name text, avatar_url text)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.full_name, p.avatar_url from public.profiles p
+  where (select auth.uid()) is not null and lower(p.email) = lower(trim(address)) limit 1
+$$;
+revoke execute on function public.find_by_email from public, anon;
+grant execute on function public.find_by_email to authenticated;
+
 -- Only these columns can be changed after a row is created
 revoke update on public.profiles, public.friends, public.messages from anon, authenticated;
 grant update (full_name, avatar_url) on public.profiles to authenticated;

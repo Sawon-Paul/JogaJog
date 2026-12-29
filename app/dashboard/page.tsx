@@ -19,10 +19,12 @@ export default function PeoplePage() {
     e.preventDefault(); const email = text.trim().toLowerCase(), q = safeSearch(text)
     if (q.length < 2) return setNote('Type at least two letters.')
     setBusy('search'); setNote('')
-    // Names match in part. An email has to match in full, so nobody can browse addresses.
-    const query = supabase.from('profiles').select(PERSON).neq('id', me.id).limit(10)
-    const { data, error } = await (/^\S+@\S+\.\S+$/.test(email) ? query.eq('email', email) : query.ilike('full_name', `%${q}%`))
-    setBusy(''); if (error) return setNote("Search didn't work. Please try again."); setFound(data as Person[])
+    // Names match in part. An email has to match in full, and the database never shows anyone's address.
+    const people = () => supabase.from('profiles').select(PERSON).neq('id', me.id).limit(10)
+    const byEmail = /^\S+@\S+\.\S+$/.test(email)
+    let { data, error } = await (byEmail ? supabase.rpc('find_by_email', { address: email }) : people().ilike('full_name', `%${q}%`))
+    if (error?.code === 'PGRST202') ({ data, error } = await people().eq('email', email)) // supabase/updates hasn't been run yet
+    setBusy(''); if (error) return setNote("Search didn't work. Please try again."); setFound((data as Person[]).filter((p) => p.id !== me.id))
   }
   const act = async (key: string, work: () => PromiseLike<{ error: unknown }>, done: string) => { setBusy(key); setNote(''); const { error } = await work(); await reload(); setBusy(''); setNote(error ? "That didn't work. Please try again." : done) }
   const add = (p: Person) => act(p.id, () => supabase.from('friends').insert({ user_id_1: me.id, user_id_2: p.id, status: 'pending' }), `Request sent to ${nameOf(p)}`)

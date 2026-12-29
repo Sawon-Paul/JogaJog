@@ -10,6 +10,8 @@ const old = Array.from({ length: 60 }, (_, i) => msg(`old${i}`, i % 2 ? 1 : 3, i
 export default {
   hint: 'Log in as nadia@example.com or rafiq@example.com, password demo1234. Open two browsers to chat with yourself.',
   confirmEmail: true,
+  hidden: { profiles: ['email', 'phone_number'] },
+  rpc: { find_by_email: ({ address }, me, { db }) => (me ? db.profiles.filter((p) => p.email === address.trim().toLowerCase()).map(({ id, full_name, avatar_url }) => ({ id, full_name, avatar_url })) : []) },
   users: people.map(([n, full_name, name]) => ({ id: u(n), email: `${name}@example.com`, password: 'demo1234', user_metadata: { full_name, phone_number: '+880 1700-000000', dob: '2000-01-01' } })),
   defaults: { messages: { is_read: false }, friends: { status: 'pending' } },
   fks: { friends: { user_id_1: 'profiles', user_id_2: 'profiles' }, messages: { sender_id: 'profiles', receiver_id: 'profiles' } },
